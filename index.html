@@ -185,6 +185,40 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(-
 .dpk.on{background:var(--purple);border-color:var(--purple);color:#fff;}
 .dpk.today-mark{border-color:var(--accent);}
 
+/* Deep clean — periodic extras + month/year views */
+.e-sel{font-family:inherit;font-size:.72rem;font-weight:600;padding:5px 7px;border:1.5px solid var(--border);border-radius:7px;background:#fff;color:var(--dark);max-width:100%;}
+.e-sel:focus{outline:none;border-color:var(--purple);}
+.x-row{flex-wrap:wrap;}
+.x-sub{width:100%;display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+.x-hint{font-size:.66rem;color:var(--muted);width:100%;}
+.x-tag{display:inline-block;font-size:.58rem;font-weight:700;background:var(--amber-dim);color:var(--amber-text);padding:1px 6px;border-radius:8px;white-space:nowrap;vertical-align:middle;}
+.cal-nav{display:flex;align-items:center;gap:8px;margin-bottom:12px;}
+.cal-title{font-family:'DM Serif Display',serif;font-size:1.05rem;flex:1;text-align:center;}
+.dcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;}
+.dcal-h{font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);text-align:center;padding:3px 0;}
+.dcal-c{min-height:56px;background:var(--card);border:1.5px solid var(--border);border-radius:8px;padding:4px 5px;font-size:.72rem;cursor:pointer;transition:all .12s;}
+.dcal-c:hover{border-color:var(--purple);}
+.dcal-c.blank{border:none;background:none;cursor:default;}
+.dcal-c.today{border-color:var(--accent);}
+.dcal-c.sel{border-color:var(--purple);box-shadow:0 0 0 2px var(--purple-dim);}
+.dcal-n{font-weight:700;color:var(--dark);}
+.dcal-b{display:block;font-size:.56rem;font-weight:700;border-radius:8px;padding:1px 5px;margin-top:3px;width:fit-content;}
+.dcal-b.a{background:var(--purple-dim);color:var(--purple-text);}
+.dcal-b.x{background:var(--amber-dim);color:var(--amber-text);}
+.ycal{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px;}
+.ymon{background:var(--card);border:1.5px solid var(--border);border-radius:var(--r-sm);padding:9px 10px;}
+.ymon-t{font-size:.74rem;font-weight:700;margin-bottom:6px;cursor:pointer;color:var(--purple-text);}
+.ymon-g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;}
+.yd{font-size:.55rem;text-align:center;padding:2px 0;border-radius:4px;color:var(--mid);cursor:pointer;}
+.yd.hd{font-weight:700;color:var(--muted);cursor:default;}
+.yd.blank{cursor:default;}
+.yd.x{background:var(--amber);color:#fff;font-weight:700;}
+.yd.today{outline:1.5px solid var(--accent);}
+.ysum-chips{display:flex;gap:3px;flex-wrap:wrap;width:100%;}
+.ysum-m{font-size:.58rem;font-weight:700;padding:2px 6px;border-radius:6px;background:var(--bg);color:var(--muted);}
+.ysum-m.on{background:var(--amber-dim);color:var(--amber-text);}
+.dc-sub-lbl{font-size:.61rem;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);padding:9px 13px 6px;border-bottom:1px solid var(--border);}
+
 /* activity toggle rows */
 .act-tog-row{display:flex;align-items:center;gap:10px;padding:10px 13px;border-bottom:1px solid var(--border);}
 .act-tog-row:last-child{border-bottom:none;}
@@ -382,15 +416,28 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(-
           <div class="sec-hd">
             <div>
               <div class="sec-hd-t">Bersih Mendalam</div>
-              <div class="sec-hd-s">Pilih hari · edit, tambah atau buang kawasan bersih mendalam</div>
+              <div class="sec-hd-s">Mingguan: kawasan tetap + tugas berkala · Bulanan &amp; Tahunan: paparan kalendar</div>
             </div>
+            <button class="dpk" onclick="exportDeep()">📋 Eksport tetapan</button>
           </div>
-          <div class="day-picker" id="deepDayPicker"></div>
-          <div id="deepEditorList"></div>
-          <div class="add-form">
-            <input class="add-input" id="newDeepInput" placeholder="Kawasan / area baru..." />
-            <button class="add-btn" onclick="addDeepItem()">+ Tambah</button>
+          <div id="deepExportBox"></div>
+          <div class="day-picker" id="deepViewPicker"></div>
+
+          <!-- Mingguan -->
+          <div id="deepViewWeek">
+            <div class="day-picker" id="deepDayPicker"></div>
+            <div id="deepEditorList"></div>
+            <div class="add-form">
+              <input class="add-input" id="newDeepInput" placeholder="Kawasan / area baru..." />
+              <button class="add-btn" onclick="addDeepItem()">+ Tambah</button>
+            </div>
+            <div id="deepExtrasEditor"></div>
           </div>
+
+          <!-- Bulanan -->
+          <div id="deepViewMonth" style="display:none"></div>
+          <!-- Tahunan -->
+          <div id="deepViewYear" style="display:none"></div>
         </div>
 
         <!-- ③ ACTIVITIES & SCHOOL EDITOR -->
@@ -473,12 +520,12 @@ const DEFAULT_DAILY = [
 
 // Deep clean areas per JS day (0=Sun…6=Sat)
 const DEFAULT_DEEP = {
-  1:['Bedroom — master','Master toilet'],
-  2:['Bedroom — Haris','Haris toilet'],
-  3:['Office','Office toilet','Hallway','Lap kipas satu rumah (5 siling + 2 dinding bilik)'],
+  1:['Bedroom — master','Master toilet - toilet bowl'],
+  2:['Bedroom — Haris','Haris toilet - toilet only'],
+  3:['Office','Office toilet - toilet only','Hallway','Lap kipas satu rumah (5 siling + 2 dinding bilik)'],
   4:['Wet Kitchen','Toilet living room'],
-  5:['Fridge','Cuci balcony','Master toilet'],
-  6:['Kitchen Luar','Office toilet','Sofa','Leather Polish','Sliding doors','Windows'],
+  5:['Fridge','Master toilet - clean all','Balcony'],
+  6:['Kitchen Luar','Office toilet','Sliding doors'],
   0:['Kitchen belakang','Toilet living room'],
 };
 
@@ -542,6 +589,24 @@ function fmtDate(){return new Date().toLocaleDateString('ms-MY',{weekday:'long',
 function ls(k,df){try{const v=localStorage.getItem(k);return v?JSON.parse(v):df;}catch{return df;}}
 function lss(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch{}}
 
+/* ── Defaults version ──
+   Bump DEFAULTS_VERSION whenever the built-in deep clean defaults (DEFAULT_DEEP / DEFAULT_DEEP_X) change.
+   Each device then drops its locally saved deep clean lists ONCE and loads the new defaults.
+   The old lists are kept in 'jh_deep_backup' (included by "Eksport tetapan") so nothing is lost.
+   0 = reset disabled.
+   v1 = 14 Dis 2026 — deep clean areas + periodic extras updated from Hisham's export. */
+const DEFAULTS_VERSION=1;
+(function(){
+  if(!DEFAULTS_VERSION)return;
+  try{
+    if(localStorage.getItem('jh_defaults_v')===String(DEFAULTS_VERSION))return;
+    const d=localStorage.getItem('jh_deep'), x=localStorage.getItem('jh_deep_x');
+    if(d||x)localStorage.setItem('jh_deep_backup',JSON.stringify({deep:d?JSON.parse(d):null,deepX:x?JSON.parse(x):null,at:new Date().toISOString()}));
+    localStorage.removeItem('jh_deep'); localStorage.removeItem('jh_deep_x');
+    localStorage.setItem('jh_defaults_v',String(DEFAULTS_VERSION));
+  }catch{}
+})();
+
 // Live editable task lists (cloned from defaults on first load)
 function getDailyTasks(){return ls('jh_daily', DEFAULT_DAILY.map(t=>({...t,active:true})));}
 function saveDailyTasks(a){lss('jh_daily',a);}
@@ -551,7 +616,12 @@ function saveDeep(d){lss('jh_deep',d);}
 // Activities: stored with per-item active flags, week-level overrides
 function getActsBase(){return ls('jh_acts_base', JSON.parse(JSON.stringify(DEFAULT_ACTS)));}
 function saveActsBase(a){lss('jh_acts_base',a);}
-function getSchool(){return ls('jh_school', JSON.parse(JSON.stringify(DEFAULT_SCHOOL)));}
+function getSchool(){
+  const s=ls('jh_school', JSON.parse(JSON.stringify(DEFAULT_SCHOOL)));
+  // Migrate: backfill day 6 if stored as null from old version
+  if(!s[6])s[6]=JSON.parse(JSON.stringify(DEFAULT_SCHOOL[6]));
+  return s;
+}
 function saveSchool(s){lss('jh_school',s);}
 // Week override: {weekKey: {actId: false}} — false = disabled this week
 function weekKey(){const d=new Date();const jan=new Date(d.getFullYear(),0,1);return `w${Math.ceil(((d-jan)/86400000+jan.getDay()+1)/7)}-${d.getFullYear()}`;}
@@ -643,8 +713,9 @@ function renderLeft(){
   });
   h+=`</div>`;
 
-  const dc=getDeep()[hDay];
-  if(dc&&dc.length){
+  const dc=getDeep()[hDay]||[];
+  const dcx=dueExtras(weekdayDate(hDay));   // periodic extras due on this day
+  if(dc.length||dcx.length){
     h+=`<div class="slabel" style="margin-top:26px">
       <div class="slabel-icon" style="background:var(--purple-dim)">✨</div>
       <div><h2>Bersih Mendalam</h2><p>Fokus tambahan hari ini</p></div>
@@ -654,7 +725,8 @@ function renderLeft(){
         <div class="dc-day-name">${DAYS[hDay]}</div>
         <div class="dc-day-sub">Deep clean focus areas</div>
       </div>
-      <div class="dc-body">${dc.map(item=>`<div class="dc-item"><div class="dc-dot"></div><span>${item}</span></div>`).join('')}</div>
+      <div class="dc-body">${dc.map(item=>`<div class="dc-item"><div class="dc-dot"></div><span>${item}</span></div>`).join('')}${
+        dcx.map(x=>`<div class="dc-item"><div class="dc-dot" style="background:var(--amber)"></div><span>🔁 ${escH(x.lbl)}${x.area?` <span class="x-tag">${escH(x.area)}</span>`:''}</span></div>`).join('')}</div>
     </div>`;
   }
   document.getElementById('hLeft').innerHTML=h;
@@ -729,7 +801,7 @@ function aTab(btn,panel){
   btn.classList.add('on');
   document.getElementById('ap-'+panel).classList.add('on');
   if(panel==='review')  renderReview();
-  if(panel==='deep')    renderDeepEditor();
+  if(panel==='deep')    renderDeepAll();
   if(panel==='acts')    renderActsEditor();
   if(panel==='planner') renderPlanner();
 }
@@ -802,6 +874,287 @@ function buildDeepDayPicker(){
 }
 function pickDeepDay(d){deepEdDay=d;buildDeepDayPicker();renderDeepEditor();}
 
+/* ── Periodic extra tasks (every 2 wks / monthly / quarterly / yearly) ──
+   Stored per weekday: jh_deep_x = { day:[ {id,area,lbl,f,wk,mo} ] }
+   f : 'b' biweekly · 'm' monthly · 'q' quarterly · 'y' yearly
+   wk: biweekly → 0 (Minggu A) / 1 (Minggu B); others → 1–4 = nth weekday of month, 5 = last
+   mo: quarterly → 0–2 (which month of each quarter); yearly → 0–11 (month)            */
+const MONTHS=['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogo','Sep','Okt','Nov','Dis'];
+const MONTHS_L=['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'];
+const FREQ_L={b:'Setiap 2 minggu',m:'Bulanan',q:'Suku tahun',y:'Tahunan'};
+const WK_L={1:'Minggu ke-1',2:'Minggu ke-2',3:'Minggu ke-3',4:'Minggu ke-4',5:'Minggu terakhir'};
+// Built-in periodic extras (same shape as jh_deep_x). f: b=2-weekly, m=monthly, q=quarterly, y=yearly
+const DEFAULT_DEEP_X={
+  1:[
+    {id:'x_1797211502716',area:'Bedroom — master',lbl:'Vacuum tilam',f:'b',wk:0,mo:0},
+  ],
+  2:[
+    {id:'x_1797211069884',area:'Bedroom — Haris',lbl:'Buka cadar & vacuum tilam, lap besi katil atas',f:'b',wk:0,mo:0},
+    {id:'x_1797211595812',area:'Bedroom — Haris',lbl:'Lap almari & tray mainan',f:'b',wk:1,mo:0},
+    {id:'x_1797211727524',area:'Bedroom — Haris',lbl:'Lap kipas & Aircond',f:'b',wk:0,mo:0},
+  ],
+  3:[
+    {id:'x_1797211615662',area:'Office',lbl:'Lap almari & tray mainan',f:'b',wk:0,mo:0},
+    {id:'x_1797211663396',area:'Office',lbl:'Lap pintu cermin almari atas',f:'m',wk:3,mo:0},
+    {id:'x_1797211691364',area:'Office',lbl:'Lap kipas & aircond',f:'b',wk:1,mo:0},
+  ],
+  4:[
+    {id:'x_1797212134740',area:'Wet Kitchen',lbl:'Berus dinding',f:'b',wk:1,mo:0},
+  ],
+  5:[
+    {id:'x_1797210835524',area:'Balcony',lbl:'Mop',f:'b',wk:0,mo:0},
+    {id:'x_1797210853180',area:'Balcony',lbl:'Berus lantai',f:'b',wk:1,mo:0},
+    {id:'x_1797211848981',area:'Balcony',lbl:'Cuci glass balcony',f:'q',wk:1,mo:2},
+    {id:'x_1797211999605',area:'Balcony',lbl:'Windows',f:'m',wk:1,mo:0},
+  ],
+  6:[
+    {id:'x_1797210626948',area:'',lbl:'Dining Chair leather polish',f:'b',wk:0,mo:0},
+    {id:'x_1797210692388',area:'',lbl:'Sofa leather polish',f:'b',wk:1,mo:0},
+    {id:'x_1797210923172',area:'Kitchen Luar',lbl:'Lap dalam',f:'b',wk:1,mo:0},
+  ],
+};
+function getDeepX(){return ls('jh_deep_x',JSON.parse(JSON.stringify(DEFAULT_DEEP_X)));}
+function saveDeepX(x){lss('jh_deep_x',x);}
+
+function weekIdx(d){ // whole weeks since Mon 1 Jan 2024
+  return Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2024,0,1))/604800000);
+}
+function xDue(x,d){ // is extra task x due on date d? (d's weekday must already match the task's day)
+  if(x.f==='b') return (((weekIdx(d)%2)+2)%2)===(x.wk||0);
+  const dim=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+  const okWk = x.wk===5 ? d.getDate()+7>dim : Math.ceil(d.getDate()/7)===x.wk;
+  if(!okWk) return false;
+  if(x.f==='m') return true;
+  if(x.f==='q') return d.getMonth()%3===(x.mo||0);
+  if(x.f==='y') return d.getMonth()===(x.mo||0);
+  return false;
+}
+function dueExtras(d){return (getDeepX()[d.getDay()]||[]).filter(x=>xDue(x,d));}
+function nextDue(x,day){
+  const t=new Date(); t.setHours(12,0,0,0);
+  for(let i=0;i<800;i++){
+    const d=new Date(t); d.setDate(t.getDate()+i);
+    if(d.getDay()===day&&xDue(x,d))return d;
+  }
+  return null;
+}
+function describeX(x,day){
+  const wk=x.wk===5?'terakhir':'ke-'+x.wk, dn=DAYS[day];
+  if(x.f==='b') return `Setiap 2 minggu pada ${dn} (Minggu ${x.wk?'B':'A'})`;
+  if(x.f==='m') return `${dn} ${wk} setiap bulan`;
+  if(x.f==='q') return `${dn} ${wk} · ${[0,3,6,9].map(k=>MONTHS[(x.mo||0)+k]).join('/')}`;
+  return `${dn} ${wk} · ${MONTHS_L[x.mo||0]} setiap tahun`;
+}
+function weekdayDate(wd){ // date of weekday wd within the current Mon–Sun week
+  const t=new Date(); t.setHours(12,0,0,0);
+  t.setDate(t.getDate()+((wd+6)%7)-((t.getDay()+6)%7));
+  return t;
+}
+// keep extras attached to their area when areas are renamed / deleted / moved
+function dxRename(day,oldN,newN){
+  const x=getDeepX(); let ch=false;
+  (x[day]||[]).forEach(i=>{if(i.area===oldN){i.area=newN;ch=true;}});
+  if(ch)saveDeepX(x);
+}
+function dxMove(from,to,name){
+  const x=getDeepX(), keep=[], mv=[];
+  (x[from]||[]).forEach(i=>(i.area===name?mv:keep).push(i));
+  if(!mv.length)return;
+  mv.forEach(i=>{i.area=name;});
+  x[from]=keep; x[to]=(x[to]||[]).concat(mv); saveDeepX(x);
+}
+
+function renderDeepExtras(){
+  const el=document.getElementById('deepExtrasEditor'); if(!el)return;
+  const day=deepEdDay, list=getDeepX()[day]||[], areas=getDeep()[day]||[];
+  const areaOpts=cur=>{
+    const a=areas.slice(); if(cur&&!a.includes(cur))a.push(cur);
+    return `<option value="">— Umum —</option>`+a.map(n=>`<option value="${escH(n)}" ${n===cur?'selected':''}>${escH(n)}</option>`).join('');
+  };
+  const sel=(opts,cur,fn)=>`<select class="e-sel" onchange="${fn}">`+opts.map(([v,l])=>`<option value="${v}" ${String(v)===String(cur)?'selected':''}>${l}</option>`).join('')+`</select>`;
+  let h=`<div style="font-family:'DM Serif Display',serif;font-size:1rem;margin:24px 0 3px">🔁 Tugas Berkala — ${DAYS[day]}</div>
+    <div style="font-size:.7rem;color:var(--muted);margin-bottom:10px">Tugas tambahan bagi kawasan di atas. Muncul pada hari ${DAYS[day]} apabila tiba gilirannya (2 minggu / bulan / suku tahun / tahun).</div>`;
+  if(list.length){
+    h+='<div class="e-card">';
+    list.forEach(x=>{
+      const fn=f=>`updDeepX(${day},'${x.id}','${f}',this.value)`;
+      const nd=nextDue(x,day);
+      h+=`<div class="e-row x-row">
+        <input class="e-input" value="${escH(x.lbl)}" onblur="updDeepX(${day},'${x.id}','lbl',this.value)" onfocus="this.select()" />
+        <div class="e-actions"><button class="icon-btn del" title="Padam" onclick="delDeepX(${day},'${x.id}')">✕</button></div>
+        <div class="x-sub">
+          <select class="e-sel" onchange="${fn('area')}">${areaOpts(x.area||'')}</select>
+          ${sel(Object.entries(FREQ_L),x.f,fn('f'))}
+          ${x.f==='b'?sel([[0,'Minggu A'],[1,'Minggu B']],x.wk||0,fn('wk')):sel(Object.entries(WK_L),x.wk,fn('wk'))}
+          ${x.f==='q'?sel([[0,'Jan · Apr · Jul · Okt'],[1,'Feb · Mei · Ogo · Nov'],[2,'Mac · Jun · Sep · Dis']],x.mo||0,fn('mo')):''}
+          ${x.f==='y'?sel(MONTHS_L.map((m,i)=>[i,m]),x.mo||0,fn('mo')):''}
+        </div>
+        <div class="x-hint">${escH(describeX(x,day))}${nd?' · Seterusnya: '+nd.toLocaleDateString('ms-MY',{day:'numeric',month:'short',year:'numeric'}):''}</div>
+      </div>`;
+    });
+    h+='</div>';
+  } else {
+    h+=`<div style="font-size:.8rem;color:var(--muted);padding:6px 0 4px">Tiada tugas berkala untuk ${DAYS[day]}. Tambah di bawah.</div>`;
+  }
+  h+=`<div class="add-form">
+    <select class="e-sel" id="newXArea">${areaOpts('')}</select>
+    <input class="add-input" id="newXLbl" placeholder="Tugas berkala baru (cth: Defrost freezer)..." />
+    <select class="e-sel" id="newXFreq">${Object.entries(FREQ_L).map(([k,l])=>`<option value="${k}" ${k==='m'?'selected':''}>${l}</option>`).join('')}</select>
+    <button class="add-btn" onclick="addDeepX()">+ Tambah</button>
+  </div>`;
+  el.innerHTML=h;
+}
+function updDeepX(day,id,field,val){
+  const x=getDeepX(), it=(x[day]||[]).find(i=>i.id===id); if(!it)return;
+  if(field==='lbl'){ if(!val.trim())return; it.lbl=val.trim(); }
+  else if(field==='area'){ it.area=val; }
+  else if(field==='f'){ it.f=val; it.wk=val==='b'?0:1; it.mo=0; }
+  else it[field]=parseInt(val,10);
+  saveDeepX(x); toast('✓ Disimpan');
+  if(field!=='lbl') renderDeepExtras();
+}
+function delDeepX(day,id){
+  const x=getDeepX(); x[day]=(x[day]||[]).filter(i=>i.id!==id);
+  saveDeepX(x); renderDeepExtras(); toast('Tugas berkala dipadam');
+}
+function addDeepX(){
+  const lbl=document.getElementById('newXLbl').value.trim(); if(!lbl)return;
+  const area=document.getElementById('newXArea').value, f=document.getElementById('newXFreq').value;
+  const x=getDeepX(); if(!x[deepEdDay])x[deepEdDay]=[];
+  x[deepEdDay].push({id:'x_'+Date.now(),area,lbl,f,wk:f==='b'?0:1,mo:0});
+  saveDeepX(x); renderDeepExtras(); toast('✓ Tugas berkala ditambah');
+}
+
+/* ── Export current deep clean setup (to bake into the file's defaults) ── */
+function exportDeep(){
+  const out={deep:getDeep(),deepX:getDeepX()};
+  try{const b=localStorage.getItem('jh_deep_backup'); if(b)out.backup=JSON.parse(b);}catch{}
+  const box=document.getElementById('deepExportBox');
+  box.innerHTML=`<div class="e-card" style="padding:12px 13px">
+    <div style="font-size:.76rem;font-weight:700;margin-bottom:2px">Tetapan Bersih Mendalam semasa</div>
+    <div style="font-size:.68rem;color:var(--muted);margin-bottom:8px">Salin teks di bawah dan tampal kepada Claude supaya dimasukkan sebagai tetapan asal dalam index.html.</div>
+    <textarea id="deepExportTxt" readonly style="width:100%;height:160px;font-family:ui-monospace,Menlo,monospace;font-size:.66rem;padding:8px;border:1.5px solid var(--border);border-radius:8px;background:#fff;color:var(--dark)">${escH(JSON.stringify(out,null,1))}</textarea>
+    <div style="display:flex;gap:8px;margin-top:8px"><button class="add-btn" onclick="copyDeepExport()">Salin</button><button class="dpk" onclick="document.getElementById('deepExportBox').innerHTML=''">Tutup</button></div>
+  </div>`;
+  copyDeepExport();
+}
+function copyDeepExport(){
+  const ta=document.getElementById('deepExportTxt'); if(!ta)return;
+  ta.focus(); ta.select();
+  const ok=()=>toast('✓ Disalin — tampal kepada Claude');
+  const fallback=()=>{try{if(document.execCommand('copy'))ok();}catch{}};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(ta.value).then(ok,fallback);
+  else fallback();
+}
+
+/* ── View switcher: Mingguan / Bulanan / Tahunan ── */
+let deepView='w', dcY=new Date().getFullYear(), dcM=new Date().getMonth(), dcSel=null;
+function ymd(d){return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
+function ymdDate(s){const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);}
+function setDeepView(v){deepView=v;renderDeepAll();}
+function renderDeepAll(){
+  document.getElementById('deepViewPicker').innerHTML=
+    [['w','Mingguan'],['m','Bulanan'],['y','Tahunan']].map(([k,l])=>
+      `<button class="dpk ${deepView===k?'on':''}" onclick="setDeepView('${k}')">${l}</button>`).join('');
+  document.getElementById('deepViewWeek').style.display=deepView==='w'?'':'none';
+  document.getElementById('deepViewMonth').style.display=deepView==='m'?'':'none';
+  document.getElementById('deepViewYear').style.display=deepView==='y'?'':'none';
+  if(deepView==='w'){buildDeepDayPicker();renderDeepEditor();}
+  else if(deepView==='m')renderDeepMonth();
+  else renderDeepYear();
+}
+function gotoDeepDay(wd){deepEdDay=wd;deepView='w';renderDeepAll();}
+function openDeepMonth(y,m,d){dcY=y;dcM=m;dcSel=d?y+'-'+(m+1)+'-'+d:null;deepView='m';renderDeepAll();}
+
+function dcNav(n){dcM+=n;if(dcM<0){dcM=11;dcY--;}if(dcM>11){dcM=0;dcY++;}dcSel=null;renderDeepMonth();}
+function dcToday(){const t=new Date();dcY=t.getFullYear();dcM=t.getMonth();dcSel=ymd(t);renderDeepMonth();}
+function dcPick(y,m,d){dcSel=y+'-'+(m+1)+'-'+d;renderDeepMonth();}
+
+function renderDeepMonth(){
+  const el=document.getElementById('deepViewMonth');
+  const deep=getDeep(), xs=getDeepX(), t=new Date(), tk=ymd(t);
+  if(!dcSel&&t.getFullYear()===dcY&&t.getMonth()===dcM)dcSel=tk;
+  const dim=new Date(dcY,dcM+1,0).getDate(), lead=(new Date(dcY,dcM,1).getDay()+6)%7;
+  let h=`<div class="cal-nav">
+    <button class="icon-btn" onclick="dcNav(-1)">‹</button>
+    <div class="cal-title">${MONTHS_L[dcM]} ${dcY}</div>
+    <button class="icon-btn" onclick="dcNav(1)">›</button>
+    <button class="dpk" onclick="dcToday()">Hari ini</button>
+  </div><div class="dcal">`;
+  ['Isn','Sel','Rab','Kha','Jum','Sab','Ahd'].forEach(n=>h+=`<div class="dcal-h">${n}</div>`);
+  for(let i=0;i<lead;i++)h+=`<div class="dcal-c blank"></div>`;
+  for(let day=1;day<=dim;day++){
+    const d=new Date(dcY,dcM,day), wd=d.getDay(), k=ymd(d);
+    const na=(deep[wd]||[]).length, nx=(xs[wd]||[]).filter(x=>xDue(x,d)).length;
+    h+=`<div class="dcal-c${k===tk?' today':''}${k===dcSel?' sel':''}" onclick="dcPick(${dcY},${dcM},${day})">
+      <span class="dcal-n">${day}</span>${na?`<span class="dcal-b a">✨${na}</span>`:''}${nx?`<span class="dcal-b x">🔁${nx}</span>`:''}
+    </div>`;
+  }
+  h+='</div>';
+  if(dcSel){
+    const d=ymdDate(dcSel), wd=d.getDay(), areas=deep[wd]||[], due=dueExtras(d);
+    h+=`<div class="e-card" style="margin-top:14px">
+      <div class="e-row" style="background:var(--purple-dim)">
+        <span style="font-weight:700;font-size:.82rem;color:var(--purple-text);flex:1">${DAYS[wd]}, ${d.toLocaleDateString('ms-MY',{day:'numeric',month:'long',year:'numeric'})}</span>
+        <button class="dpk" onclick="gotoDeepDay(${wd})">Edit ${DAYS[wd]}</button>
+      </div>
+      <div class="dc-sub-lbl">✨ Kawasan (setiap minggu)</div>`;
+    h+=areas.length?areas.map(a=>`<div class="e-row"><div class="dc-dot"></div><span style="flex:1;font-size:.82rem">${escH(a)}</span></div>`).join('')
+                   :`<div class="e-row" style="font-size:.78rem;color:var(--muted)">Tiada kawasan.</div>`;
+    h+=`<div class="dc-sub-lbl">🔁 Tugas berkala tarikh ini</div>`;
+    h+=due.length?due.map(x=>`<div class="e-row"><div class="dc-dot" style="background:var(--amber)"></div><span style="flex:1;font-size:.82rem">${escH(x.lbl)} ${x.area?`<span class="x-tag">${escH(x.area)}</span>`:''}</span><span style="font-size:.62rem;color:var(--muted)">${FREQ_L[x.f]}</span></div>`).join('')
+                 :`<div class="e-row" style="font-size:.78rem;color:var(--muted)">Tiada tugas berkala pada tarikh ini.</div>`;
+    h+='</div>';
+  }
+  el.innerHTML=h;
+}
+
+function dcYear(n){dcY=n===0?new Date().getFullYear():dcY+n;renderDeepYear();}
+function renderDeepYear(){
+  const el=document.getElementById('deepViewYear');
+  const xs=getDeepX(), tk=ymd(new Date());
+  let h=`<div class="cal-nav">
+    <button class="icon-btn" onclick="dcYear(-1)">‹</button>
+    <div class="cal-title">${dcY}</div>
+    <button class="icon-btn" onclick="dcYear(1)">›</button>
+    <button class="dpk" onclick="dcYear(0)">Tahun ini</button>
+  </div>
+  <div style="font-size:.68rem;color:var(--muted);margin:-4px 0 12px">Hari berwarna = ada tugas berkala. Klik bulan / tarikh untuk butiran.</div>
+  <div class="ycal">`;
+  for(let m=0;m<12;m++){
+    const dim=new Date(dcY,m+1,0).getDate(), lead=(new Date(dcY,m,1).getDay()+6)%7;
+    h+=`<div class="ymon"><div class="ymon-t" onclick="openDeepMonth(${dcY},${m})">${MONTHS_L[m]}</div><div class="ymon-g">`;
+    ['I','S','R','K','J','S','A'].forEach(n=>h+=`<div class="yd hd">${n}</div>`);
+    for(let i=0;i<lead;i++)h+=`<div class="yd blank"></div>`;
+    for(let day=1;day<=dim;day++){
+      const d=new Date(dcY,m,day), due=(xs[d.getDay()]||[]).filter(x=>xDue(x,d));
+      h+=`<div class="yd${due.length?' x':''}${ymd(d)===tk?' today':''}" ${due.length?`title="${escH(due.map(x=>x.lbl).join(', '))}"`:''} onclick="openDeepMonth(${dcY},${m},${day})">${day}</div>`;
+    }
+    h+='</div></div>';
+  }
+  h+='</div>';
+  const all=[]; Object.entries(xs).forEach(([day,list])=>list.forEach(x=>all.push({x,day:+day})));
+  if(all.length){
+    h+=`<div style="font-family:'DM Serif Display',serif;font-size:1rem;margin:22px 0 8px">Ringkasan tugas berkala ${dcY}</div><div class="e-card">`;
+    all.forEach(({x,day})=>{
+      const cnt=[]; for(let m=0;m<12;m++){
+        let c=0; const dim=new Date(dcY,m+1,0).getDate();
+        for(let dd=1;dd<=dim;dd++){const d=new Date(dcY,m,dd); if(d.getDay()===day&&xDue(x,d))c++;}
+        cnt.push(c);
+      }
+      h+=`<div class="e-row x-row">
+        <div style="flex:1;font-size:.82rem;font-weight:600">${escH(x.lbl)} ${x.area?`<span class="x-tag">${escH(x.area)}</span>`:''}</div>
+        <div class="x-hint">${escH(describeX(x,day))}</div>
+        <div class="ysum-chips">${cnt.map((c,m)=>`<span class="ysum-m${c?' on':''}">${MONTHS[m]}${c>1?'×'+c:''}</span>`).join('')}</div>
+      </div>`;
+    });
+    h+='</div>';
+  } else {
+    h+=`<div style="font-size:.8rem;color:var(--muted);padding:16px 0">Belum ada tugas berkala. Tambah di tab Mingguan → Tugas Berkala.</div>`;
+  }
+  el.innerHTML=h;
+}
+
 function renderDeepEditor(){
   const deep=getDeep();
   const items=deep[deepEdDay]||[];
@@ -821,14 +1174,19 @@ function renderDeepEditor(){
     h=`<div style="font-size:.8rem;color:var(--muted);padding:12px 0">Tiada kawasan untuk hari ini. Tambah di bawah.</div>`;
   }
   document.getElementById('deepEditorList').innerHTML=h;
+  renderDeepExtras();
 }
 
 function saveDeepItem(day,idx,val){
   if(!val.trim())return;
-  const deep=getDeep(); deep[day][idx]=val.trim(); saveDeep(deep); toast('✓ Disimpan');
+  const deep=getDeep(), old=deep[day][idx]; deep[day][idx]=val.trim(); saveDeep(deep);
+  if(old!==val.trim()){dxRename(day,old,val.trim());renderDeepExtras();}
+  toast('✓ Disimpan');
 }
 function delDeepItem(day,idx){
-  const deep=getDeep(); deep[day].splice(idx,1); saveDeep(deep); renderDeepEditor(); toast('Item dipadam');
+  const deep=getDeep(); const [name]=deep[day].splice(idx,1); saveDeep(deep);
+  if(!deep[day].includes(name))dxRename(day,name,'');
+  renderDeepEditor(); toast('Item dipadam');
 }
 function addDeepItem(){
   const inp=document.getElementById('newDeepInput');
@@ -1081,7 +1439,9 @@ function renderPlanner(){
       const [moved]=d2[dragSrcDay].splice(dragSrcIdx,1);
       if(!d2[jsDay])d2[jsDay]=[];
       d2[jsDay].push(moved);
-      saveDeep(d2); dragSrcDay=null; dragSrcIdx=null; renderPlanner();
+      saveDeep(d2);
+      if(!d2[dragSrcDay].includes(moved))dxMove(dragSrcDay,jsDay,moved);
+      dragSrcDay=null; dragSrcIdx=null; renderPlanner();
       toast(`↔ Dialihkan ke ${DAYS[jsDay]}`);
     });
 
@@ -1136,7 +1496,8 @@ function togActWeekPlanner(id,disable,chkEl){
 }
 
 function delDeepFromPlanner(day,idx){
-  const d=getDeep(); d[day].splice(idx,1); saveDeep(d);
+  const d=getDeep(); const [name]=d[day].splice(idx,1); saveDeep(d);
+  if(!d[day].includes(name))dxRename(day,name,'');
   renderPlanner();
   // sync deep editor if visible
   renderDeepEditor();
